@@ -2,22 +2,20 @@
 
 namespace Pilipinews\Website\Bulletin;
 
-use Pilipinews\Common\Client;
-use Pilipinews\Common\Crawler as DomCrawler;
-use Pilipinews\Common\Interfaces\CrawlerInterface;
+use Pilipinews\Common\Parser;
+use Pilipinews\Common\AbstractCrawler;
 
 /**
- * Manila Bulletin Crawler
- *
  * @package Pilipinews
- * @author  Rougin Gutib <rougingutib@gmail.com>
+ *
+ * @author Rougin Gutib <rougingutib@gmail.com>
  */
-class Crawler implements CrawlerInterface
+class Crawler extends AbstractCrawler
 {
     /**
      * @var string[]
      */
-    protected $categories = array(
+    protected $links = array(
         'https://mb.com.ph/category/news/national/',
         'https://mb.com.ph/category/news/metro/',
     );
@@ -29,24 +27,32 @@ class Crawler implements CrawlerInterface
      */
     public function crawl()
     {
-        $articles = array();
+        $items = array();
 
-        foreach ((array) $this->categories as $link)
+        foreach ($this->links as $link)
         {
-            $crawler = new DomCrawler(Client::request($link));
+            $html = $this->request($link);
 
-            $news = $crawler->filter('.articles-list > .article');
+            $dom = Parser::newDom($html);
 
-            $items = $news->each(function (DomCrawler $node)
+            $class = '.articles-list > .article';
+
+            $news = $dom->filter($class);
+
+            $temp = $news->each(function ($node)
             {
+                /** @var \Symfony\Component\DomCrawler\Crawler $node */
                 $current = $node->filter('h4.title > a');
 
-                return (string) $current->attr('href');
+                /** @var string $value */
+                $value = $current->attr('href');
+
+                return $value;
             });
 
-            $articles = array_merge($articles, $items);
+            $items = array_merge($items, $temp);
         }
 
-        return array_reverse((array) $articles);
+        return array_reverse($items);
     }
 }
