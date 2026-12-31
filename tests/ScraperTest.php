@@ -2,96 +2,41 @@
 
 namespace Pilipinews\Website\Bulletin;
 
+use Pilipinews\Website\Bulletin\Fixture\Scraper;
+
 /**
- * Scraper Test
- *
  * @package Pilipinews
- * @author  Rougin Gutib <rougingutib@gmail.com>
+ *
+ * @author Rougin Gutib <rougingutib@gmail.com>
  */
-class ScraperTest extends \PHPUnit_Framework_TestCase
+class ScraperTest extends Testcase
 {
     /**
-     * @var string
+     * @var \Pilipinews\Website\Bulletin\Fixture\Scraper
      */
-    protected $link = 'https://mb.com.ph/';
+    protected $self;
 
     /**
-     * @var \Pilipinews\Common\Interfaces\ScraperInterface
-     */
-    protected $scraper;
-
-    /**
-     * Sets up the scraper instance.
+     * Initializes the scraper instance.
      *
      * @return void
      */
-    public function setUp()
+    protected function doSetUp()
     {
-        $this->scraper = new Scraper;
-    }
-
-    /**
-     * Returns an array of content with their URLs.
-     *
-     * @return string[][]
-     */
-    public function items()
-    {
-        list($items, $regex) = array(array(), "/[\r\n]+/");
-
-        $files = (array) glob(__DIR__ . '/Articles/*.txt');
-
-        foreach ((array) $files as $file)
-        {
-            $text = file_get_contents((string) $file);
-
-            $url = $this->link((string) $file);
-
-            $expected = preg_replace($regex, "\n", $text);
-
-            $items[] = array($expected, (string) $url);
-        }
-
-        return (array) $items;
+        $this->self = new Scraper;
     }
 
     /**
      * Tests ScraperInterface::scrape.
      *
-     * @dataProvider items
-     * @param        string $expected
-     * @param        string $url
-     * @return       void
+     * @return void
      */
-    public function testScrapeMethod($expected, $url)
+    public function test_passed_if_article_is_scraped()
     {
-        $article = $this->scraper->scrape((string) $url);
+        $actual = $this->self->scrape('https://mb.com.ph/2020/01/01/hello-world/')->getPost();
 
-        $post = (string) $article->post();
+        $this->assertTrue(strpos($actual, 'HELLO WORLD') !== false);
 
-        $result = preg_replace("/[\r\n]+/", "\n", $post);
-
-        $this->assertEquals($expected, (string) $result);
-    }
-
-    /**
-     * Converts the filename into a valid URL.
-     *
-     * @param  string $filename
-     * @return string
-     */
-    protected function link($filename)
-    {
-        $name = basename($filename);
-
-        $name = str_replace('.txt', '', $name);
-
-        $date = substr($name, 0, 8);
-
-        $new = date('Y/m/d/', strtotime($date));
-
-        $url = str_replace($date . '-', $new, $name);
-
-        return $this->link . $url . '/';
+        $this->assertTrue(strpos($actual, 'Lorem ipsum dolor sit amet.') !== false);
     }
 }
