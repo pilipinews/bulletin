@@ -27,8 +27,6 @@ class ScraperTest extends Testcase
     }
 
     /**
-     * Tests ScraperInterface::scrape.
-     *
      * @return void
      */
     public function test_passed_if_article_is_scraped()
